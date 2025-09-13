@@ -2,6 +2,7 @@ const express = require('express');
 const { check } = require('express-validator');
 const { registerAdmin, updateAdmin, getAdmin, getHostel, deleteAdmin } = require('../controllers/adminController');
 const router = express.Router();
+const authenticate = require("../middleware/authenticate");
 
 // @route  POST api/admin/register-admin
 // @desc   Register admin

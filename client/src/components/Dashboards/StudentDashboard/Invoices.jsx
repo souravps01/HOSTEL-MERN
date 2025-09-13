@@ -6,47 +6,61 @@ function Invoices() {
   const [pendingInvoices, setPendingInvoices] = useState(0);
   const [paidInvoices, setPaidInvoices] = useState(0);
 
+  // useEffect to fetch the invoice data from the backend.
+  // The empty dependency array [] ensures this runs only once on mount.
   useEffect(() => {
-    let student = JSON.parse(localStorage.getItem("student"));
-    fetch("http://localhost:3000/api/invoice/student", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        },
-        body: JSON.stringify({student: student._id}),
-      })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          let invoices = data.invoices;
-          let List = [];
-          let paidInvoices = 0;
-          let pendingInvoices = 0;
+    // Safely get student data from localStorage
+    const student = JSON.parse(localStorage.getItem("student"));
     
-          invoices.forEach((invoice) => {
-            if (invoice.status.toLowerCase === "paid") {
-              paidInvoices += 1;
-            } else {
-              pendingInvoices += 1;
-            }
-            let date = new Date(invoice.date);
-            invoice.date= date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-            List.push(
-              {
-                title: invoice.title,
-                amount: "Rs. "+invoice.amount,
-                status: invoice.status,
-                date: invoice.date,
+    // Check if student data and student ID exist before making the fetch call
+    if (student?._id) {
+        fetch("http://localhost:3000/api/invoice/student", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ student: student._id }),
+        })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success) {
+            let invoices = data.invoices;
+            let list = [];
+            let paidCount = 0;
+            let pendingCount = 0;
+      
+            invoices.forEach((invoice) => {
+              // FIX: Correctly call the toLowerCase() method with parentheses.
+              if (invoice.status.toLowerCase() === "paid") {
+                paidCount += 1;
+              } else {
+                pendingCount += 1;
               }
-            );
-          });
-          setInvoiceList(List);
-          setTotalInvoices(invoices.length);
-          setPaidInvoices(paidInvoices);
-          setPendingInvoices(pendingInvoices);
-        }
-      });
-  }, [invoiceList.length, totalInvoices, pendingInvoices, paidInvoices]);
+              let date = new Date(invoice.date);
+              invoice.date= date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+              list.push(
+                {
+                  title: invoice.title,
+                  amount: "Rs. " + invoice.amount,
+                  status: invoice.status,
+                  date: invoice.date,
+                }
+              );
+            });
+            // Update all state variables in one go.
+            setInvoiceList(list);
+            setTotalInvoices(invoices.length);
+            setPaidInvoices(paidCount);
+            setPendingInvoices(pendingCount);
+          }
+        })
+        .catch(error => {
+          console.error("Error fetching invoices:", error);
+        });
+    } else {
+        console.log("No student data found to fetch invoices.");
+    }
+  }, []);
 
   return (
     <div className="w-full h-screen flex flex-col gap-5 items-center justify-center max-h-screen overflow-y-auto">
@@ -81,8 +95,9 @@ function Invoices() {
         </div>
         <div className="flow-root">
           <ul role="list" className="divide-y divide-gray-700">
-            {invoiceList.map((invoice) => (
-              <li className="py-3 sm:py-4" key="1">
+            {invoiceList.map((invoice, index) => (
+              // FIX: Use a unique key for each item, like the index.
+              <li className="py-3 sm:py-4" key={index}>
                 <div className="flex items-center space-x-4">
                   <div className="flex-shrink-0 text-white">
                     {invoice.status.toLowerCase() === "pending" ? (

@@ -90,7 +90,7 @@ function RegisterStudent() {
     }
   };
 
-  const hostel = JSON.parse(localStorage.getItem("hostel")).name;
+  const hostel = JSON.parse(localStorage.getItem("hostel"));
   const [cms, setCms] = useState();
   const [name, setName] = useState();
   const [room_no, setRoomNo] = useState();

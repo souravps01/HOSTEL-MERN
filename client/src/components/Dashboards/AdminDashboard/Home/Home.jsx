@@ -14,11 +14,13 @@ import { getAllStudents } from "../../../../utils";
 import { toast } from "react-toastify";
 
 function Home() {
-  const admin = JSON.parse(localStorage.getItem("admin"));
-  const hostel = JSON.parse(localStorage.getItem("hostel"));
+  const admin = JSON.parse(localStorage.getItem("admin") || "{}");
+  const hostel = JSON.parse(localStorage.getItem("hostel") || "{}");
+
   const [noOfStudents, setNoOfStudents] = useState(0);
   const [complaints, setComplaints] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
+  const [messReqs, setMessReqs] = useState([]);
 
   const getStudentCount = async () => {
     const res = await getAllStudents();
@@ -28,13 +30,13 @@ function Home() {
   };
 
   const getComplaints = async () => {
-    const hostel = JSON.parse(localStorage.getItem("hostel"))._id;
+    const hostelId = hostel?._id;
     const response = await fetch(`http://localhost:3000/api/complaint/hostel`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ hostel }),
+      body: JSON.stringify({ hostel: hostelId }),
     });
 
     const data = await response.json();
@@ -51,7 +53,7 @@ function Home() {
   };
 
   const getSuggestions = async () => {
-    const hostel = JSON.parse(localStorage.getItem("hostel"));
+    const hostelId = hostel?._id;
     const response = await fetch(
       "http://localhost:3000/api/suggestion/hostel",
       {
@@ -59,7 +61,7 @@ function Home() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ hostel: hostel._id }),
+        body: JSON.stringify({ hostel: hostelId }),
       }
     );
 
@@ -80,13 +82,13 @@ function Home() {
   };
 
   const getRequests = async () => {
-    const hostel = JSON.parse(localStorage.getItem("hostel"));
+    const hostelId = hostel?._id;
     const res = await fetch("http://localhost:3000/api/messoff/list", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ hostel: hostel._id }),
+      body: JSON.stringify({ hostel: hostelId }),
     });
     const data = await res.json();
     if (data.success) {
@@ -98,43 +100,35 @@ function Home() {
         req.student.name = req.student.name;
         req.student.room_no = req.student.room_no;
         req.status = req.status;
-        (req.title = `${req.student.name} [ Room: ${req.student.room_no}]`),
-          (req.desc = `${req.from} to ${req.to}`);
+        req.title = `${req.student.name} [ Room: ${req.student.room_no}]`;
+        req.desc = `${req.from} to ${req.to}`;
+        return req;
       });
       setMessReqs(data.list);
     }
   };
 
   function transformApiData(apiData) {
-    // Extract complaints from the API data
     const complaintss = apiData || [];
-  
-    // Create a Map to store complaints grouped by date
     const complaintMap = new Map();
-  
-    // Process each complaint
-    complaintss.forEach(complaint => {
-      // Parse the date string
-      const date = new Date(complaint.date);
-      
-      const formattedDate = date.toLocaleDateString('en-US', {
-        timeZone: 'UTC',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).replace(/\.\d{3}/, '');
 
-      // Increment the count for this date
+    complaintss.forEach((complaint) => {
+      const date = new Date(complaint.date);
+      const formattedDate = date
+        .toLocaleDateString("en-US", {
+          timeZone: "UTC",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        })
+        .replace(/\.\d{3}/, "");
       complaintMap.set(formattedDate, (complaintMap.get(formattedDate) || 0) + 1);
     });
-  
-    // Convert the Map to an array of objects
-    const transformedData = Array.from(complaintMap.entries()).map(([date, count]) => ({
+
+    return Array.from(complaintMap.entries()).map(([date, count]) => ({
       name: date,
-      DailyComplaints: count
+      DailyComplaints: count,
     }));
-  
-    return transformedData;
   }
 
   useEffect(() => {
@@ -143,8 +137,6 @@ function Home() {
     getComplaints();
     getSuggestions();
   }, []);
-
-  const [messReqs, setMessReqs] = useState([]);
 
   const messIcon = (
     <svg
@@ -181,22 +173,16 @@ function Home() {
   );
 
   const data = transformApiData(complaints);
+
   const graph = (
     <ResponsiveContainer
       width="100%"
       height="85%"
-      className={
-        "bg-neutral-950 px-7 py-5 rounded-xl shadow-xl w-full max-w-[350px] max-h-96"
-      }
+      className="bg-neutral-950 px-7 py-5 rounded-xl shadow-xl w-full max-w-[350px] max-h-96"
     >
       <AreaChart
         data={data}
-        margin={{
-          top: 5,
-          right: 50,
-          bottom: 15,
-          left: -25,
-        }}
+        margin={{ top: 5, right: 50, bottom: 15, left: -25 }}
       >
         <defs>
           <linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1">
@@ -222,9 +208,9 @@ function Home() {
   return (
     <div className="w-full h-screen flex flex-col gap-3 items-center justify-center max-h-screen overflow-x-hidden overflow-y-auto pt-[400px] sm:pt-96 md:pt-96 lg:pt-80 xl:pt-20">
       <h1 className="text-white font-bold text-5xl text-center">
-        Welcome <span className="text-blue-500">{admin.name || "admin"}!</span>
+        Welcome <span className="text-blue-500">{admin?.name || "Admin"}!</span>
       </h1>
-      <h1 className="text-white text-xl">Manager, {hostel.name || "hostel"}</h1>
+      <h1 className="text-white text-xl">Manager, {hostel?.name || "Hostel"}</h1>
       <div className="flex w-full gap-5 sm:px-20 pt-5 flex-wrap items-center justify-center">
         <ShortCard title="Total Students" number={noOfStudents} />
         <ShortCard title="Total Complaints" number={complaints.length} />

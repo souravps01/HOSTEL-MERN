@@ -129,7 +129,8 @@ export default function Index() {
     },
   ];
 
-  const student = JSON.parse(localStorage.getItem("student"));
+  const studentData = localStorage.getItem("student");
+  const student = studentData ? JSON.parse(studentData) : { name: "Guest"};
 
   return (
     <div className="flex">
